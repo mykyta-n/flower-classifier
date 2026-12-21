@@ -1,0 +1,26 @@
+[project]
+name = "flower-classifier"
+version = "0.1.0"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "tensorflow>=2.16,<3",
+  "numpy",
+  "keras>=3",
+  "opencv-python-headless",
+  "hydra-core",
+  "mlflow",
+  "matplotlib",
+  "fastapi",
+  "python-multipart",
+  "uvicorn",
+  "jinja2",
+]
+
+[dependency-groups]
+dev = ["dvc", "pytest", "pytest-cov", "httpx", "ruff"]
+
+[tool.uv]
+environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'", "sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

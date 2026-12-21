@@ -16,3 +16,4 @@ mlartifacts/
 mlflow.db
 outputs/
 multirun/
+/data/flower_photos/

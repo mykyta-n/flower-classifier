@@ -1,0 +1,5 @@
+outs:
+- md5: 6f87fb78e9cc9ab41eff2015b380011d
+  size: 228813984
+  hash: md5
+  path: flower_photos.tgz

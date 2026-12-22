@@ -44,13 +44,13 @@ For inference, load models/flower.keras and models/classes.json together. The mo
 
 ## Local web application
 
-After training, keep models/flower.keras and models/classes.json together. Start the server from the project root.
+Keep models/flower.keras and models/classes.json together. Start the server from the project root.
 
 ```sh
 uv run --locked uvicorn app:app --host 127.0.0.1 --port 8007
 ```
 
-Open http://127.0.0.1:8007 and select a JPEG or PNG up to 10 MiB and 20 megapixels. Press Classify flower. The five optional examples come from the extracted test dataset. Sample 4 is a sunflower that the first model misclassified as a daisy. Scores only compare the five known classes.
+Open http://127.0.0.1:8007 and select a JPEG or PNG up to 10 MiB and 20 megapixels. Press Classify flower. The ten examples are unmodified photos from the TensorFlow flower dataset. See [photographer credits and source links](data/flower_photos/LICENSE.txt) under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Sample 4 is a sunflower that the first model misclassified as a daisy. Scores only compare the five known classes.
 
 GET /health checks readiness. POST /predict accepts a multipart field named file. See /docs for interactive API documentation.
 
@@ -60,7 +60,7 @@ curl -F file=@photo.jpg http://127.0.0.1:8007/predict
 
 ## Local Docker deployment
 
-Build from the project root after preparing the photos and exporting the model. A Git checkout alone lacks the ignored model and image files. The build uses the two model exports and the ten JPEGs listed in .dockerignore. Update that list if SAMPLES changes. Keep the dataset licence with the samples.
+Build directly from a fresh clone. Git includes the trained model, class labels and ten samples. No training or dataset download is required. The build uses the two model exports and the ten JPEGs listed in .dockerignore. Update that list if SAMPLES changes. Keep the dataset licence with the samples.
 
 ```sh
 docker build -t flower-classifier:local .

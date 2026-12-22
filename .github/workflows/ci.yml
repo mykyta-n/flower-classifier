@@ -1,0 +1,59 @@
+name: Flower classifier CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install locked dependencies
+        run: |
+          python -m pip install uv==0.13.4
+          uv sync --locked
+
+      - name: Ruff
+        run: uv run --locked ruff check .
+
+      - name: Pytest and coverage (minimum 75%)
+        run: uv run --locked pytest -q
+
+      - name: Build Docker image
+        run: docker build -t flower-classifier:$GITHUB_SHA .
+
+      - name: Verify container startup and prediction
+        run: |
+          docker run -d --name flowers -p 127.0.0.1:8000:8000 flower-classifier:$GITHUB_SHA
+          trap 'docker logs flowers; docker rm -f flowers' EXIT
+          url=http://127.0.0.1:8000
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 3 --max-time 10 "$url/health"
+          curl -fsS "$url/samples/0" -o /tmp/sample.jpg
+          curl -fsS -F file=@/tmp/sample.jpg "$url/predict" -o /tmp/result.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          result = json.loads(Path("/tmp/result.json").read_text())
+          labels = json.loads(Path("models/classes.json").read_text())
+          scores = result["probabilities"]
+          assert set(scores) == set(labels)
+          assert abs(sum(scores.values()) - 1) < 1e-5
+          assert result["prediction"] == max(scores, key=scores.get)
+          print(result)
+          PY

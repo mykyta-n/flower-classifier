@@ -76,3 +76,7 @@ curl -f -F file=@photo.jpg http://127.0.0.1:8008/predict
 ```
 
 Use `docker stop flower-classifier-local` and `docker start flower-classifier-local` to stop and resume the same container. Recreate it to pick up a rebuilt image. The runtime dependencies in requirements-runtime.txt are pinned to direct versions from uv.lock. Training and tracking packages are unnecessary for inference.
+
+## Continuous integration
+
+GitHub Actions runs on pushes to main, pull requests targeting main and manual dispatch. The Ubuntu runner installs locked dependencies, runs Ruff and enforces the pytest coverage threshold in pyproject.toml. If those checks pass, it builds an image tagged with the commit SHA, starts it and submits a sample photo. The image is discarded with the runner. No registry credentials are required.

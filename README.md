@@ -57,3 +57,22 @@ GET /health checks readiness. POST /predict accepts a multipart field named file
 ```sh
 curl -F file=@photo.jpg http://127.0.0.1:8007/predict
 ```
+
+## Local Docker deployment
+
+Build from the project root after preparing the photos and exporting the model. A Git checkout alone lacks the ignored model and image files. The build uses the two model exports and the ten JPEGs listed in .dockerignore. Update that list if SAMPLES changes. Keep the dataset licence with the samples.
+
+```sh
+docker build -t flower-classifier:local .
+docker run -d --name flower-classifier-local -p 127.0.0.1:8008:8000 flower-classifier:local
+docker logs flower-classifier-local
+```
+
+Open http://127.0.0.1:8008 after startup. Check readiness and submit an image with:
+
+```sh
+curl -f http://127.0.0.1:8008/health
+curl -f -F file=@photo.jpg http://127.0.0.1:8008/predict
+```
+
+Use `docker stop flower-classifier-local` and `docker start flower-classifier-local` to stop and resume the same container. Recreate it to pick up a rebuilt image. The runtime dependencies in requirements-runtime.txt are pinned to direct versions from uv.lock. Training and tracking packages are unnecessary for inference.

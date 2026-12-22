@@ -41,3 +41,19 @@ A frozen ImageNet MobileNetV2 processed two augmented views of each training ima
 The reloaded regularized model classified 490 of 551 held-out photos correctly (88.93%, macro F1 0.8860). This is a single seeded comparison. Keep the test data out of tuning decisions.
 
 For inference, load models/flower.keras and models/classes.json together. The model expects resized RGB pixels scaled to [-1, 1] by flower_data.preprocess. The head alone cannot classify an image.
+
+## Local web application
+
+After training, keep models/flower.keras and models/classes.json together. Start the server from the project root.
+
+```sh
+uv run --locked uvicorn app:app --host 127.0.0.1 --port 8007
+```
+
+Open http://127.0.0.1:8007 and select a JPEG or PNG up to 10 MiB and 20 megapixels. Press Classify flower. The five optional examples come from the extracted test dataset. Sample 4 is a sunflower that the first model misclassified as a daisy. Scores only compare the five known classes.
+
+GET /health checks readiness. POST /predict accepts a multipart field named file. See /docs for interactive API documentation.
+
+```sh
+curl -F file=@photo.jpg http://127.0.0.1:8007/predict
+```

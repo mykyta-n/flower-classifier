@@ -79,4 +79,4 @@ Use `docker stop flower-classifier-local` and `docker start flower-classifier-lo
 
 ## Continuous integration
 
-GitHub Actions runs on pushes to main, pull requests targeting main and manual dispatch. The Ubuntu runner installs locked dependencies, runs Ruff and enforces the pytest coverage threshold in pyproject.toml. If those checks pass, it builds an image tagged with the commit SHA, starts it and submits a sample photo. The image is discarded with the runner. No registry credentials are required.
+GitHub Actions runs on pushes to main, pull requests targeting main and manual dispatch. The Ubuntu runner installs locked dependencies, runs Ruff and enforces the pytest coverage threshold in pyproject.toml. If those checks pass, it builds an image tagged with the commit SHA, starts it and submits a sample photo. On pushes to main, the workflow uses the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN repository secrets to publish the tested image to Docker Hub as `prototype99/flower-classifier` with both the full commit SHA and `latest` tags. Pull requests and manual runs stop after verification.

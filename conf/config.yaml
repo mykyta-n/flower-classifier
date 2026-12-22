@@ -1,6 +1,14 @@
 seed: 123
 data:
   root: data
+  archive: flower_photos.tgz
+  url: https://storage.googleapis.com/download.tensorflow.org/example_images/flower_photos.tgz
+  sha256: 4c54ace7911aaffe13a365c34f650e71dd5bf1be0a58b464e5a7183e3e595d9c
+  photos: flower_photos
+  splits: splits.csv
+  classes: [daisy, dandelion, roses, sunflowers, tulips]
+  holdout_per_split: 0.15
+  flip: horizontal
   batch_size: 32
   views: 2
   size: 180
@@ -9,7 +17,11 @@ data:
   contrast: 0.15
 model:
   weights: imagenet
+  pooling: avg
+  optimizer: adam
+  loss: sparse_categorical_crossentropy
   units: 512
+  activation: relu
   epochs: 10
   patience: 3
   trials:
@@ -20,6 +32,24 @@ tracking:
   uri: sqlite:///mlflow.db
   experiment: Flower classifier
 output: models
+files:
+  model: flower.keras
+  labels: classes.json
+  head: head.keras
+  results: results.json
+app:
+  template: templates/index.html
+  samples:
+    - daisy/176375506_201859bb92_m.jpg
+    - dandelion/17457028309_95514c8d02_n.jpg
+    - roses/22385375599_1faf334f5d_n.jpg
+    - sunflowers/9558628596_722c29ec60_m.jpg
+    - tulips/16594995743_ce72c61201_n.jpg
+    - daisy/14716799982_ed6d626a66.jpg
+    - dandelion/19602790836_912d38aaa8.jpg
+    - roses/3065719996_c16ecd5551.jpg
+    - sunflowers/35477171_13cb52115c_n.jpg
+    - tulips/7055500907_dcf2bb50e0.jpg
 hydra:
   job:
     chdir: false

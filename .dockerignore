@@ -1,6 +1,7 @@
 **
 !requirements-runtime.txt
 !app.py
+!conf/config.yaml
 !flower_data.py
 !templates/index.html
 !models/flower.keras

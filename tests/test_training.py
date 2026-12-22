@@ -1,19 +1,15 @@
 """Check the training workflow without downloading pretrained weights."""
+
 import json
-from pathlib import Path
 
 import mlflow
-from omegaconf import OmegaConf
 
 import train
 
 
-def test_training_saves_best_model(dataset, monkeypatch):
+def test_training_saves_best_model(dataset, monkeypatch, cfg):
     """Run a short experiment in a temporary directory."""
-    config = Path(train.__file__).parent / "conf/config.yaml"
-    cfg = OmegaConf.load(config)
     monkeypatch.chdir(dataset)
-    cfg.data.root = str(dataset)
     cfg.data.size = 32
     cfg.data.load_size = 36
     cfg.data.views = 1

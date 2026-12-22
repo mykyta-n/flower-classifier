@@ -3,6 +3,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000
 COPY requirements-runtime.txt .
 RUN pip install --no-cache-dir --only-binary=:all: -r requirements-runtime.txt
+COPY conf/config.yaml conf/
 COPY app.py flower_data.py ./
 COPY templates/index.html templates/
 COPY models/flower.keras models/classes.json models/

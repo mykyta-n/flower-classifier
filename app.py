@@ -5,33 +5,27 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import tensorflow as tf
+import yaml
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from flower_data import CLASSES, preprocess
+from flower_data import preprocess
 
 ROOT = Path(__file__).resolve().parent
-SAMPLES = [
-    "daisy/176375506_201859bb92_m.jpg",
-    "dandelion/17457028309_95514c8d02_n.jpg",
-    "roses/22385375599_1faf334f5d_n.jpg",
-    "sunflowers/9558628596_722c29ec60_m.jpg",
-    "tulips/16594995743_ce72c61201_n.jpg",
-    "daisy/14716799982_ed6d626a66.jpg",
-    "dandelion/19602790836_912d38aaa8.jpg",
-    "roses/3065719996_c16ecd5551.jpg",
-    "sunflowers/35477171_13cb52115c_n.jpg",
-    "tulips/7055500907_dcf2bb50e0.jpg",
-]
+with (ROOT / "conf/config.yaml").open() as stream:
+    config = yaml.safe_load(stream)
+CLASSES = tuple(config["data"]["classes"])
+SAMPLES = config["app"]["samples"]
+PHOTOS = ROOT / config["data"]["root"] / config["data"]["photos"]
 
 
 @asynccontextmanager
 async def lifespan(service: FastAPI):
     """Load and validate the exported model and class mapping once."""
-    folder = ROOT / "models"
-    labels = json.loads((folder / "classes.json").read_text())
-    model = tf.keras.models.load_model(folder / "flower.keras", compile=False)
+    folder = ROOT / config["output"]
+    labels = json.loads((folder / config["files"]["labels"]).read_text())
+    model = tf.keras.models.load_model(folder / config["files"]["model"], compile=False)
     if tuple(labels) != CLASSES or model.output_shape[-1] != len(labels):
         raise RuntimeError("The model and class mapping do not match.")
     service.state.model = model
@@ -45,7 +39,7 @@ app = FastAPI(title="Flower classifier", lifespan=lifespan)
 @app.get("/")
 def index():
     """Serve the upload form."""
-    return FileResponse(ROOT / "templates/index.html")
+    return FileResponse(ROOT / config["app"]["template"])
 
 
 @app.get("/health")
@@ -58,7 +52,7 @@ def health():
 def sample(index: int):
     """Serve a fixed example from the local test split."""
     if 0 <= index < len(SAMPLES):
-        path = ROOT / "data/flower_photos" / SAMPLES[index]
+        path = PHOTOS / SAMPLES[index]
         if path.is_file():
             return FileResponse(path)
     raise HTTPException(404, "Sample unavailable")

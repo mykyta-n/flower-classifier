@@ -15,7 +15,7 @@ from omegaconf import OmegaConf
 from sklearn.metrics import ConfusionMatrixDisplay, classification_report
 from tensorflow import keras
 
-from flower_data import CLASSES, load_split
+from flower_data import load_split
 from flower_model import backbone, classifier
 
 
@@ -47,20 +47,18 @@ def curves(history):
 def main(cfg):
     """Select the lowest validation loss before opening the test split."""
     keras.utils.set_random_seed(cfg.seed)
-    data = OmegaConf.to_container(cfg.data, resolve=True)
-    views = data.pop("views")
-    data["seed"] = cfg.seed
+    data = cfg.data
     out = Path(cfg.output)
     out.mkdir(exist_ok=True, parents=True)
     mlflow.set_tracking_uri(cfg.tracking.uri)
     mlflow.set_experiment(cfg.tracking.experiment)
-    base = backbone(cfg.data.size, cfg.model.weights)
-    train = extract(base, load_split("train", **data), views)
-    val = extract(base, load_split("validation", **data), 1)
+    base = backbone(cfg)
+    train = extract(base, load_split("train", cfg), data.views)
+    val = extract(base, load_split("validation", cfg), 1)
     results = []
     best_loss = float("inf")
     split_hash = hashlib.sha256(
-        (Path(data["root"]) / "splits.csv").read_bytes()
+        (Path(data.root) / data.splits).read_bytes()
     ).hexdigest()
     for name, trial in cfg.model.trials.items():
         keras.utils.set_random_seed(cfg.seed)
@@ -70,16 +68,14 @@ def main(cfg):
                     trial,
                     units=cfg.model.units,
                     seed=cfg.seed,
-                    views=views,
-                    batch_size=data["batch_size"],
+                    views=data.views,
+                    batch_size=data.batch_size,
                     epochs=cfg.model.epochs,
                     split_sha256=split_hash,
                 )
             )
             mlflow.log_text(OmegaConf.to_yaml(cfg, resolve=True), "config.yaml")
-            head = classifier(
-                train[0].shape[1], cfg.model.units, trial.dropout, trial.lr
-            )
+            head = classifier(train[0].shape[1], cfg, trial)
             stop = keras.callbacks.EarlyStopping(
                 monitor="val_loss",
                 patience=cfg.model.patience,
@@ -89,7 +85,7 @@ def main(cfg):
                 *train,
                 validation_data=val,
                 epochs=cfg.model.epochs,
-                batch_size=data["batch_size"],
+                batch_size=data.batch_size,
                 callbacks=[stop],
                 verbose=2,
             ).history
@@ -105,25 +101,25 @@ def main(cfg):
             mlflow.log_metrics(metrics)
             row = dict(name=name, run=run.info.run_id, **trial, **metrics)
             results.append(row)
-            head.save(out / "head.keras")
-            mlflow.log_artifact(str(out / "head.keras"))
+            head.save(out / cfg.files.head)
+            mlflow.log_artifact(str(out / cfg.files.head))
             if metrics["best_val_loss"] < best_loss:
                 best_loss = metrics["best_val_loss"]
                 winner = row
                 keras.Sequential(
-                    [keras.Input((data["size"], data["size"], 3)), base, head]
-                ).save(out / "flower.keras")
-    model = keras.models.load_model(out / "flower.keras", compile=False)
+                    [keras.Input((data.size, data.size, 3)), base, head]
+                ).save(out / cfg.files.model)
+    model = keras.models.load_model(out / cfg.files.model, compile=False)
     actual, pred = [], []
-    for x, y in load_split("test", **data):
+    for x, y in load_split("test", cfg):
         actual.extend(y.numpy())
         pred.extend(model(x, training=False).numpy().argmax(axis=1))
     report = classification_report(
-        actual, pred, target_names=CLASSES, output_dict=True, zero_division=0
+        actual, pred, target_names=list(data.classes), output_dict=True, zero_division=0
     )
     summary = {"trials": results, "winner": winner["name"], "test": report}
-    (out / "results.json").write_text(json.dumps(summary, indent=2))
-    (out / "classes.json").write_text(json.dumps(list(CLASSES)))
+    (out / cfg.files.results).write_text(json.dumps(summary, indent=2))
+    (out / cfg.files.labels).write_text(json.dumps(list(data.classes)))
     with mlflow.start_run(run_id=winner["run"]):
         mlflow.log_metrics(
             {
@@ -132,12 +128,12 @@ def main(cfg):
             }
         )
         chart = ConfusionMatrixDisplay.from_predictions(
-            actual, pred, display_labels=CLASSES, xticks_rotation=30
+            actual, pred, display_labels=list(data.classes), xticks_rotation=30
         )
         chart.figure_.tight_layout()
         mlflow.log_figure(chart.figure_, "confusion.png")
         plt.close(chart.figure_)
-        for file in ["flower.keras", "classes.json", "results.json"]:
+        for file in [cfg.files.model, cfg.files.labels, cfg.files.results]:
             mlflow.log_artifact(str(out / file))
     print(results, winner["name"], report["accuracy"], flush=True)
 

@@ -1,0 +1,25 @@
+seed: 123
+data:
+  root: data
+  batch_size: 32
+  views: 2
+  size: 180
+  load_size: 200
+  rotation: 0.1
+  contrast: 0.15
+model:
+  weights: imagenet
+  units: 512
+  epochs: 10
+  patience: 3
+  trials:
+    baseline: {lr: 0.001, dropout: 0.0}
+    slower: {lr: 0.0003, dropout: 0.0}
+    regularized: {lr: 0.0003, dropout: 0.3}
+tracking:
+  uri: sqlite:///mlflow.db
+  experiment: Flower classifier
+output: models
+hydra:
+  job:
+    chdir: false

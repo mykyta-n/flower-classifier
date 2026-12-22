@@ -87,25 +87,25 @@ def split_images(folder, seed=SEED):
     return rows
 
 
-def build_augmentation():
+def build_augmentation(size=HEIGHT, rotation=0.1, contrast=0.15, seed=SEED):
     """Generate fresh variations for training batches only."""
     return tf.keras.Sequential(
         [
-            layers.RandomRotation(0.1, seed=SEED),
-            layers.RandomCrop(HEIGHT, WIDTH, seed=SEED + 1),
-            layers.RandomFlip("horizontal", seed=SEED + 2),
-            layers.RandomContrast(0.15, seed=SEED + 3),
+            layers.RandomRotation(rotation, seed=seed),
+            layers.RandomCrop(size, size, seed=seed + 1),
+            layers.RandomFlip("horizontal", seed=seed + 2),
+            layers.RandomContrast(contrast, seed=seed + 3),
         ],
         name="data_augmentation",
     )
 
 
-def read_image(path, training=False):
+def read_image(path, training=False, size=HEIGHT, load_size=LOAD_HEIGHT):
     """Decode RGB pixels and resize for training or prediction."""
     image = tf.io.decode_image(
         tf.io.read_file(path), channels=3, expand_animations=False
     )
-    size = (LOAD_HEIGHT, LOAD_WIDTH) if training else (HEIGHT, WIDTH)
+    size = (load_size, load_size) if training else (size, size)
     return tf.image.resize(image, size)
 
 
@@ -116,8 +116,18 @@ def preprocess(images):
     )
 
 
-def load_split(split, root=DATA, batch_size=TRAINING_BATCH_SIZE):
+def load_split(
+    split,
+    root=DATA,
+    batch_size=TRAINING_BATCH_SIZE,
+    size=HEIGHT,
+    load_size=LOAD_HEIGHT,
+    rotation=0.1,
+    contrast=0.15,
+    seed=SEED,
+):
     """Build batches from the saved partition without loading all pixels at once."""
+    root = Path(root)
     with (root / "splits.csv").open() as stream:
         paths = [row["path"] for row in csv.DictReader(stream) if row["split"] == split]
     if not paths:
@@ -127,13 +137,13 @@ def load_split(split, root=DATA, batch_size=TRAINING_BATCH_SIZE):
     ds = tf.data.Dataset.from_tensor_slices((filenames, labels))
     training = split == "train"
     if training:
-        ds = ds.shuffle(len(paths), seed=SEED)
+        ds = ds.shuffle(len(paths), seed=seed)
     ds = ds.map(
-        lambda path, y: (read_image(path, training), y),
+        lambda path, y: (read_image(path, training, size, load_size), y),
         num_parallel_calls=tf.data.AUTOTUNE,
     ).batch(batch_size)
     if training:
-        augment = build_augmentation()
+        augment = build_augmentation(size, rotation, contrast, seed)
         ds = ds.map(lambda x, y: (augment(x, training=True), y))
     return ds.map(lambda x, y: (preprocess(x), y)).prefetch(tf.data.AUTOTUNE)
 

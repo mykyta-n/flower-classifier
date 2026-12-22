@@ -17,3 +17,5 @@ mlflow.db
 outputs/
 multirun/
 /data/flower_photos/
+models/
+mlflow.db-*

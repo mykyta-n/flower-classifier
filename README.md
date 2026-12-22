@@ -1,6 +1,6 @@
 # Flower classifier
 
-DAI6 Exercise 7. The dataset is prepared for MobileNetV2. Training and deployment are pending.
+DAI6 Exercise 7. MobileNetV2 flower classification with Hydra and local MLflow tracking. Deployment is pending.
 
 ## Local setup
 
@@ -21,3 +21,23 @@ Run `uv run --locked python flower_data.py` from the project root. This download
 Of 3,670 files, two redundant copies were dropped and both copies of 15922772266_1167a06620.jpg were excluded because the labels disagree. Deduplication compares decoded pixels. A seeded shuffle (123) within each class reserves 15% each for validation and test, rounded per class. This leaves 2,564 training, 551 validation and 551 test photos.
 
 Training batches use random rotation, crop, horizontal flip and contrast. Validation, test and inference use deterministic RGB resizing. All paths scale pixels to the MobileNetV2 range of [-1, 1]. Use validation for tuning and reserve test scores for the final model.
+
+## Compare models
+
+From the repository root, after preparing the dataset, run `uv run --locked python train.py`. Hydra reads conf/config.yaml. Preview overrides without training with `uv run --locked python train.py --cfg job model.epochs=5`. For development, compare validation results only. The full command evaluates the selected model on the test set and replaces the local exports on each invocation.
+
+Run `uv run --locked mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5001` and open http://127.0.0.1:5001. Select the Flower classifier experiment. Each run stores its configuration, split fingerprint, epoch metrics, curves and classifier head. The winning run also contains the complete model, class order, confusion matrix and classification report.
+
+### First comparison (seed 123)
+
+A frozen ImageNet MobileNetV2 processed two augmented views of each training image once. All three 512-unit heads used the same 5,128 feature vectors and 551 validation photos. Input resolution was 180 × 180 with ImageNet weights trained at 224 × 224. The lowest validation cross-entropy selected both epoch and trial. Patience was three epochs.
+
+| Run | Adam learning rate | Dropout | Selected epoch | Validation loss | Validation accuracy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 0.001 | 0 | 1 | 0.3955 | 86.21% |
+| Slower | 0.0003 | 0 | 1 | 0.3635 | 86.57% |
+| Regularized | 0.0003 | 0.30 | 3 | 0.3595 | 87.48% |
+
+The reloaded regularized model classified 490 of 551 held-out photos correctly (88.93%, macro F1 0.8860). This is a single seeded comparison. Keep the test data out of tuning decisions.
+
+For inference, load models/flower.keras and models/classes.json together. The model expects resized RGB pixels scaled to [-1, 1] by flower_data.preprocess. The head alone cannot classify an image.

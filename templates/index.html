@@ -5,55 +5,39 @@
 <title>Flower classifier</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f7f6ef;color:#173f32;font:16px/1.5 system-ui,sans-serif}
-main{width:min(920px,92%);margin:4vh auto}
-header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header,footer{font:12px monospace;letter-spacing:1px;padding:18px 0;border-bottom:1px solid #ccd4c6}
-header b{font:600 19px Georgia;letter-spacing:0}
-a{color:inherit}
-h1,h2{font:normal clamp(38px,6vw,68px)/1.08 Georgia;letter-spacing:-.04em;margin:36px 0 12px}
-h2{font-size:38px;margin:10px 0}
-p,small,footer{color:#52665a}
-p{margin:0 0 22px}
-section{display:grid;grid-template-columns:1fr 1fr;gap:30px;background:white;border:1px solid #dae1d7;padding:22px;border-radius:22px;align-items:center}
-#drop{position:relative;display:grid;place-items:center;min-height:320px;border-radius:14px;background:#edf2e7;border:2px dashed #aec2a6;text-align:center;cursor:pointer;overflow:hidden}
-#drop:hover,#drop.over,#drop:focus-within{border-color:#276143;background:#e4eedc}
-#drop input,#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+body{margin:0;background:#fafafa;color:#191919;font:15px/1.5 system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(820px,94%);display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:28px;padding:24px;background:white;border:1px solid #ddd;border-radius:16px;margin:20px auto}
+#drop{position:relative;display:grid;place-items:center;aspect-ratio:1.15;background:#f7f7f7;border:2px dashed #ccc;border-radius:10px;text-align:center;overflow:hidden}
+#drop:hover,#drop.over,#drop:focus-within{border-color:#555}
+#drop input,#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#f7f7f7}
 #drop input{opacity:0;cursor:pointer}
-#icon{font:78px Georgia;color:#bf601f}
-button{cursor:pointer;border:none;background:#174e38;color:white;font:600 15px system-ui;padding:15px;border-radius:10px;width:100%}
-button:disabled{opacity:.55;cursor:default}
-button:hover:enabled{filter:brightness(1.2)}
-aside{padding:10px 12px}
-#examples{display:flex;gap:8px;margin:14px 0 24px}
+#icon{font:64px Georgia;color:#bf601f}
+small{color:#686868}
+button{border:0;border-radius:8px;cursor:pointer;font:600 15px system-ui;background:#191919;color:white;width:100%;padding:14px}
+button:disabled{background:#ddd;color:#626262;cursor:default}
+button:hover:enabled{opacity:.82}
+#examples{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 22px}
 #examples button{padding:0;overflow:hidden;aspect-ratio:1}
 #examples img{display:block;width:100%;height:100%;object-fit:cover}
-#message{font-size:14px;margin:12px 0;overflow-wrap:anywhere}
-.track{height:6px;border-radius:6px;background:#eef0e9;margin:3px 0 8px;overflow:hidden}
-.track div{background:#408065;height:100%}
-.row{font-size:14px}
-footer{border:0;letter-spacing:0}
-@media(max-width:680px){section{grid-template-columns:1fr;gap:6px;padding:12px}#drop{min-height:230px}main{margin:0 auto}footer{flex-wrap:wrap}}
+#message:not(:empty){margin-top:10px;font-size:14px}
+h2{margin:2px 0 10px}
+.row{display:flex;justify-content:space-between;font-size:14px}
+.track{height:5px;background:#eee;margin:3px 0 10px;border-radius:4px;overflow:hidden}
+.track div{background:#333;height:100%}
+@media(max-width:650px){main{grid-template-columns:1fr;padding:16px;gap:18px;max-width:440px}}
 </style>
 <main>
-<header><b>✿ &nbsp; Flower classifier</b><a href="/docs">API docs ↗</a></header>
-<h1>What’s blooming?</h1>
-<p>Choose a close-up of a daisy, dandelion, rose, sunflower or tulip.</p>
-<section>
 <label id="drop">
-<span><span id="icon">❀</span><br><strong>Choose a photo or drop it here</strong><br><small>JPEG or PNG · Up to 10 MB and 20 MP</small></span>
-<img id="photo" hidden alt="Selected flower" style="background:#edf2e7">
+<span><span id="icon">❀</span><br><strong>Choose a photo or drop it here</strong><br><small>JPEG or PNG · Up to 10 MB</small></span>
+<img id="photo" hidden alt="Selected flower">
 <input id="file" type="file" accept="image/png,image/jpeg" aria-label="Choose or replace photo">
 </label>
 <aside>
-<div id="intro"><h2>Try a sample</h2><small>Pick a photo from the test set or upload your own.</small><div id="examples"></div></div>
+<div id="intro"><strong>Sample photos</strong><div id="examples"></div></div>
 <div id="result" aria-live="polite"></div>
 <button id="submit" disabled>Classify flower</button>
-<div id="message" role="status">Waiting for a photo</div>
-<small>The model always picks one of five flowers, even for unrelated images.</small>
+<div id="message" role="status"></div>
 </aside>
-</section>
-<footer>DAI6 · MobileNetV2 <span>Photos are processed locally and aren’t saved.</span></footer>
 </main>
 <script>
 const el=id=>document.getElementById(id);
@@ -70,18 +54,26 @@ function select(file){
    msg.textContent='Choose a JPEG or PNG up to 10 MB.';return;
  }
  selected=file;photo.src=URL.createObjectURL(file);photo.hidden=false;
- submit.disabled=false;msg.textContent='Click the photo to replace it.';
+ submit.disabled=false;msg.textContent='';
 }
 el('file').onchange=e=>{select(e.target.files[0]);e.target.value=''};
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.ondragleave();select(e.dataTransfer.files[0])};
-for(let i=0;i<5;i++){
+for(let i=0;i<10;i++){
  const btn=document.createElement('button'),img=new Image();
  img.alt='Sample '+(i+1);img.src='/samples/'+i;
  img.onerror=()=>btn.remove();
  btn.append(img);el('examples').append(btn);
- btn.onclick=async()=>{const r=await fetch(img.src);select(await r.blob())};
+ btn.onclick=async()=>{
+  const token=++version;
+  try {
+   const r=await fetch(img.src);
+   if(!r.ok)throw Error();
+   const blob=await r.blob();
+   if(token===version)select(blob);
+  }catch{if(token===version)msg.textContent='Sample unavailable.'}
+ };
 }
 const names={daisy:'Daisy',dandelion:'Dandelion',roses:'Rose',sunflowers:'Sunflower',tulips:'Tulip'};
 const classify=async()=>{
@@ -99,7 +91,7 @@ const classify=async()=>{
    const pct=(100*value).toFixed(1)+'%';
    result.insertAdjacentHTML('beforeend','<div class="row">'+names[key]+'<b>'+pct+'</b></div><div class="track"><div style="width:'+pct+'"></div></div>');
   }
-  msg.textContent='Scores reflect model confidence.';
+  msg.textContent='';
   submit.textContent='Try another photo';
   submit.onclick=()=>location.reload();
  }catch(err){if(token===version)msg.textContent=err.message||'Prediction failed.'}

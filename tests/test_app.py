@@ -43,5 +43,9 @@ def test_invalid_uploads(client):
     assert client.post("/predict").status_code == 422
     assert client.post("/predict", files={"file": b"invalid"}).status_code == 400
     assert client.post("/predict", files={"file": bytes(10485761)}).status_code == 413
+
+
+def test_pages(client):
+    assert client.get("/health").json() == {"status": "ready"}
     assert client.get("/samples/-1").status_code == 404
     assert client.get("/").status_code == 200

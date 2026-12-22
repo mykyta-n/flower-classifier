@@ -25,3 +25,10 @@ environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'", "sys
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+addopts = "--cov=. --cov-report=term-missing --cov-fail-under=75"
+
+[tool.coverage.run]
+omit = ["tests/*", ".venv/*"]
+
+[tool.coverage.report]
+precision = 2

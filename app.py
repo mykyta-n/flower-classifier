@@ -18,6 +18,11 @@ SAMPLES = [
     "roses/22385375599_1faf334f5d_n.jpg",
     "sunflowers/9558628596_722c29ec60_m.jpg",
     "tulips/16594995743_ce72c61201_n.jpg",
+    "daisy/14716799982_ed6d626a66.jpg",
+    "dandelion/19602790836_912d38aaa8.jpg",
+    "roses/3065719996_c16ecd5551.jpg",
+    "sunflowers/35477171_13cb52115c_n.jpg",
+    "tulips/7055500907_dcf2bb50e0.jpg",
 ]
 
 
